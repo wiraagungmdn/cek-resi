@@ -98,16 +98,30 @@ function card(e){
   '<li class="wait"><span class="dot" aria-hidden="true"></span><div><strong>Sampai di Medan</strong><span class="sub">Estimasi 6–8 hari sampai Medan ('+fmt(a)+' – '+fmt(b)+')'+(new Date()>b?'. Perkiraan tanggal sudah lewat, tanyakan ke WA kami untuk kepastian.':'')+'</span></div></li></ol>')+
   contact(r[0])+(r[5]?'<p class="unit">'+esc(r[5])+'</p>':'')+'</article>';
 }
+// Nomor resi diulang dari 1 kira-kira tiap 2 bulan. Resi lebih lama dari JENDELA hari tidak ditampilkan,
+// dan kalau satu nomor muncul di dua siklus, hanya siklus terbaru yang tampil (GRUP = rentang kiriman sebagian).
+var JENDELA=60, GRUP=30;
+function fresh(list){
+  if(!list)return null;
+  var batas=plus(new Date(),-JENDELA);batas.setHours(0,0,0,0);
+  var l=list.filter(function(e){return parse(e.tgl)>=batas;});
+  if(!l.length)return null;
+  var top=l.reduce(function(m,e){return e.tgl>m?e.tgl:m;},"");
+  var min=plus(parse(top),-GRUP);
+  return l.filter(function(e){return parse(e.tgl)>=min;});
+}
 function search(v){
   var m=String(v).match(/\d+/);var k=m?m[0]:"";
   if(!k){out.innerHTML="";return;}
-  var hit=idx[k]||(k.length<5?idx[k.padStart(5,"0")]:null);
+  var hit=fresh(idx[k]||(k.length<5?idx[k.padStart(5,"0")]:null));
   if(hit){out.innerHTML=hit.map(card).join("");}
-  else{out.innerHTML='<div class="card empty"><h2>Resi '+esc(k)+' belum ditemukan</h2><p>Barang mungkin belum berangkat dari Jakarta, atau data hari ini belum masuk. Cek ulang nomornya, atau tanyakan langsung ke kami.</p>'+contact(k)+'</div>';}
+  else{out.innerHTML='<div class="card empty"><h2>Resi '+esc(k)+' belum ditemukan</h2><p>Barang mungkin belum berangkat dari Jakarta, atau data hari ini belum masuk. Resi yang berangkat lebih dari 2 bulan lalu sudah tidak bisa dicek di sini. Cek ulang nomornya, atau tanyakan langsung ke kami.</p>'+contact(k)+'</div>';}
 }
 document.getElementById("f").addEventListener("submit",function(e){e.preventDefault();search(document.getElementById("q").value);});
-var last=DATA.map(function(x){return x.tgl;}).sort().pop();
-document.getElementById("upd").textContent="Data keberangkatan 1 sampai "+fmt(parse(last))+".";
+var tgls=DATA.map(function(x){return x.tgl;}).sort(),last=tgls[tgls.length-1];
+var b0=plus(new Date(),-JENDELA);b0.setHours(0,0,0,0);
+var first=tgls.filter(function(t){return parse(t)>=b0;})[0]||last;
+document.getElementById("upd").textContent="Data keberangkatan "+fmt(parse(first))+" sampai "+fmt(parse(last))+". Resi lebih dari 2 bulan tidak ditampilkan.";
 </script>
 </body>
 </html>
